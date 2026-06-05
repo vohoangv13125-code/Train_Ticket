@@ -39,7 +39,6 @@
             <li class="nav-item">
               <a class="nav-link" href="home.html">Trang chủ</a>
             </li>
-
             <li class="nav-item">
               <a class="nav-link" href="view_tickets.html">Vé của tôi</a>
             </li>
@@ -277,8 +276,9 @@
             <!-- Ghế đã chọn (Thẻ oval màu vàng) -->
             <div class="mb-4">
               <small class="text-muted d-block mb-2">Ghế đã chọn</small>
-              <div class="d-flex gap-2 flex-wrap" id="selected-seat-box">
-                <span class="text-muted small">Chưa chọn ghế</span>
+              <div class="d-flex gap-2" id="selected-seat-box">
+                <span class="badge-seat-tag">T2-6</span>
+                <span class="badge-seat-tag">T2-7</span>
               </div>
             </div>
 
@@ -309,24 +309,42 @@
               type="button"
               id="continue-seat-btn"
               class="btn btn-warning w-100 fw-bold py-2 rounded-3 text-white mb-2"
+              onclick="
+                if (document.querySelector('.badge-seat-tag')) {
+                  showToast(
+                    'Đặt chỗ thành công! Đang chuyển sang cổng thanh toán...',
+                    'success',
+                  );
+                  setTimeout(() => {
+                    window.location.href = 'information.html';
+                  }, 1500);
+                } else {
+                  showToast(
+                    'Vui lòng click chọn ít nhất một vị trí ghế ngồi trước khi tiếp tục!',
+                    'error',
+                  );
+                }
+              "
               style="background-color: #f4b71a; border: none"
             >
               Tiếp tục
             </button>
-            <button 
-			  type="button" 
-			  id="back-to-routes-btn" 
-			  class="btn btn-outline-primary w-100 fw-bold py-2 rounded-3 text-decoration-none text-center">
-			  Quay lại
-			</button>
+            <a
+              href="#"
+              id="back-to-routes-btn"
+              class="btn btn-outline-primary w-100 fw-bold py-2 rounded-3 text-decoration-none text-center"
+              >Quay lại</a
+            >
           </div>
         </div>
       </div>
     </div>
+
     <!-- FOOTER -->
     <footer
       class="text-white py-5"
-      style="background-color: #1a3cb3; font-size: 0.9rem">
+      style="background-color: #1a3cb3; font-size: 0.9rem"
+    >
       <div class="container">
         <div class="row g-4">
           <div class="col-md-4">
@@ -374,9 +392,9 @@
         </p>
       </div>
     </footer>
-	
+
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="js/tickets.js?v=fix-tabs-20260604"></script>
-      <script src="js/api-front.js?v=fix-tabs-20260604"></script>
+    <script src="js/tickets.js"></script>
+      <script src="js/api-front.js"></script>
   </body>
 </html>

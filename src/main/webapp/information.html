@@ -34,6 +34,9 @@
               <a class="nav-link active" href="home.html">Trang chủ</a>
             </li>
             <li class="nav-item">
+              <a class="nav-link" href="routes.html">Tìm chuyến</a>
+            </li>
+            <li class="nav-item">
               <a class="nav-link" href="tickets-upcoming.html">Vé của tôi</a>
             </li>
           </ul>
@@ -164,17 +167,6 @@
                     </div>
                     <small class="error-message"></small>
                   </div>
-                  <div class="col-md-6">
-                    <label>Loại đối tượng</label>
-                    <select class="form-select passenger-type" required>
-                      <option value="">Chọn đối tượng</option>
-                      <option value="adult">Người lớn</option>
-                      <option value="child">Trẻ em</option>
-                      <option value="student">Sinh viên</option>
-                      <option value="senior">Người cao tuổi</option>
-                    </select>
-                    <small class="error-message"></small>
-                  </div>
                 </div>
               </div>
 
@@ -217,17 +209,6 @@
                     </div>
                     <small class="error-message"></small>
                   </div>
-                  <div class="col-md-6">
-                    <label>Loại đối tượng</label>
-                    <select class="form-select passenger-type" required>
-                      <option value="">Chọn đối tượng</option>
-                      <option value="adult">Người lớn</option>
-                      <option value="child">Trẻ em</option>
-                      <option value="student">Sinh viên</option>
-                      <option value="senior">Người cao tuổi</option>
-                    </select>
-                    <small class="error-message"></small>
-                  </div>
                 </div>
               </div>
 
@@ -265,7 +246,7 @@
               <button id="continueBtn" class="pay-btn">
                 Tiếp tục thanh toán
               </button>
-              <button class="back-btn">Quay lại</button>
+              <button type="button" id="back-to-seats-btn" class="back-btn">Quay lại</button>
             </aside>
           </div>
         </div>
@@ -305,6 +286,7 @@
         <p class="copyright">© 2026 G7 TrainTick. Tất cả quyền được bảo lưu.</p>
       </div>
     </footer>
+    <script src="js/function4.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
       <script src="js/api-front.js"></script>
   </body>

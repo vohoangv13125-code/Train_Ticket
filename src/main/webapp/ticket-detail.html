@@ -1,4 +1,3 @@
-<!doctype html>
 <html lang="vi">
   <head>
     <title>TrainTick - Vé điện tử</title>
@@ -61,7 +60,7 @@
             <span>Mã đặt vé</span>
             <h2 id="ticketCode">Đang tải...</h2>
             <div class="qr-placeholder" id="qrcode"></div>
-            <p>Vui lòng xuất trình mã QR này khi lên tàu</p>
+            <p id="qrNote">Vui lòng xuất trình mã QR này khi lên tàu</p>
           </div>
 
           <div class="ticket-info-box">
@@ -182,6 +181,43 @@
         return classMap[status] || "bg-secondary text-white";
       }
 
+      function canUseElectronicTicket(status) {
+        return status === "DA_THANH_TOAN" || status === "HOAN_THANH";
+      }
+
+      function getDisabledTicketMessage(status) {
+        if (status === "DA_HUY") {
+          return "Vé đã hủy nên không thể sử dụng mã QR.";
+        }
+        if (status === "CHO_THANH_TOAN") {
+          return "Vé chưa thanh toán nên chưa có mã QR.";
+        }
+        return "Vé hiện không khả dụng để sử dụng mã QR.";
+      }
+
+      function setTicketActionState(ticket) {
+    	  const status = ticket?.trangThaiVe || "";
+    	  const canUse = canUseElectronicTicket(status);
+    	  window.__ticketCanUse = canUse;
+
+    	  const qrBoxWrapper = document.querySelector(".qr-box");
+    	  const downloadBtn = document.querySelector(".download-ticket");
+    	  const resendBtn = document.querySelector(".resend-email");
+
+    	  // Vé đã hủy / chưa thanh toán: ẩn toàn bộ khung mã đặt vé + QR
+    	  if (qrBoxWrapper) {
+    	    qrBoxWrapper.style.display = canUse ? "" : "none";
+    	  }
+
+    	  // Khóa chức năng tải PDF và gửi email nếu vé chưa hợp lệ
+    	  [downloadBtn, resendBtn].forEach((btn) => {
+    	    if (!btn) return;
+    	    btn.disabled = !canUse;
+    	    btn.classList.toggle("is-disabled", !canUse);
+    	    btn.title = canUse ? "" : "Chức năng chỉ dùng cho vé đã thanh toán";
+    	  });
+    	}
+
       // Tải thông tin vé từ API
       async function loadTicketDetail() {
         const ticketId = getTicketIdFromUrl();
@@ -246,9 +282,9 @@
             document.getElementById("phoneInfo").innerHTML = `📱 SĐT: ${ticket.sdtNguoiDat}`;
           }
           
-          // Tạo QR code
-          if (typeof QRCode !== "undefined" && document.getElementById("qrcode")) {
-            // Xóa nội dung cũ
+          // Chỉ vé đã thanh toán / hoàn thành mới được hiện QR và dùng chức năng tải/gửi email
+          setTicketActionState(ticket);
+          if (canUseElectronicTicket(ticket.trangThaiVe) && typeof QRCode !== "undefined" && document.getElementById("qrcode")) {
             document.getElementById("qrcode").innerHTML = "";
             new QRCode(document.getElementById("qrcode"), {
               text: ticket.id,
@@ -287,15 +323,26 @@
       const downloadBtn = document.querySelector(".download-ticket");
       if (downloadBtn) {
         downloadBtn.addEventListener("click", function() {
+          if (!window.__ticketCanUse) {
+            alert("Vé chưa thanh toán hoặc đã hủy nên không thể tải PDF.");
+            return;
+          }
           const ticket = document.getElementById("ticketPDF");
+          const buttons = document.querySelector(".detail-buttons");
+
           if (ticket) {
+            if (buttons) buttons.style.display = "none";
+
             html2pdf().set({
-              margin: [8, 8, 8, 8],
+              margin: [6, 6, 6, 6],
               filename: `ve-${document.getElementById("ticketCode").innerText}.pdf`,
               image: { type: "jpeg", quality: 1 },
-              html2canvas: { scale: 1.5, useCORS: true },
-              jsPDF: { unit: "mm", format: "a4", orientation: "portrait" }
-            }).from(ticket).save();
+              html2canvas: { scale: 2, useCORS: true, scrollY: 0 },
+              jsPDF: { unit: "mm", format: [210, 650], orientation: "portrait" },
+              pagebreak: { mode: ["avoid-all"] }
+            }).from(ticket).save().then(() => {
+              if (buttons) buttons.style.display = "";
+            });
           }
         });
       }
@@ -304,6 +351,10 @@
       const resendBtn = document.querySelector(".resend-email");
       if (resendBtn) {
         resendBtn.addEventListener("click", function() {
+          if (!window.__ticketCanUse) {
+            alert("Vé chưa thanh toán hoặc đã hủy nên không thể gửi lại email.");
+            return;
+          }
           alert("Chức năng gửi lại email đang phát triển");
         });
       }

@@ -116,13 +116,13 @@
             <aside class="summary payment-summary">
               <h2>Chi tiết thanh toán</h2>
               <div class="summary-block">
-                <span>Chuyến tàu</span><strong>SE1</strong>
+                <span>Chuyến tàu</span><strong id="paymentTrain">SE1</strong>
               </div>
               <div class="summary-block">
-                <span>Tuyến</span><strong>Sài Gòn → Hà Nội</strong>
+                <span>Tuyến</span><strong id="paymentRoute">Sài Gòn → Hà Nội</strong>
               </div>
               <div class="summary-block">
-                <span>Ngày giờ</span><strong>15/05/2026 - 06:00</strong>
+                <span>Ngày giờ</span><strong id="paymentDate">15/05/2026 - 06:00</strong>
               </div>
               <div class="summary-block seat-block">
                 <span>Ghế</span>
@@ -144,7 +144,7 @@
               <button type="button" id="payNowBtn" class="pay-btn">
                 Thanh toán ngay
               </button>
-              <a href="information.html" class="back-btn link-btn">Quay lại</a>
+              <a href="information.html" id="back-to-info-btn" class="back-btn link-btn">Quay lại</a>
               <p class="terms">
                 Bằng việc thanh toán, bạn đồng ý với
                 <a href="#">Điều khoản & Điều kiện</a>
@@ -199,6 +199,7 @@
         });
       });
     </script>
+    <script src="js/function4.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
       <script src="js/api-front.js"></script>
   </body>

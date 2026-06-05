@@ -61,12 +61,52 @@ function ttToast(msg, type = "info") {
     alert(msg);
     return;
   }
+  if (typeof showToast === "function") return showToast(msg, type);
+  alert(msg);
+}
 
-  if (typeof showToast === "function") {
-    return showToast(msg, type);
+function ttLastRoutesUrl() {
+  return localStorage.getItem("lastRoutesUrl") || "routes.html";
+}
+
+function ttTicketsUrl() {
+  const tripId = localStorage.getItem("chuyenTauId");
+  return tripId ? `tickets.html?chuyenTauId=${encodeURIComponent(tripId)}` : "tickets.html";
+}
+
+function ttShowMissingSeatModal(maxSeats, selectedCount) {
+  const missingCount = maxSeats - selectedCount;
+  alert(
+    `Bạn đang chọn thiếu ${missingCount} chỗ!\n\n` +
+    `Hiện tại chỉ có ${selectedCount} chỗ / ${maxSeats} hành khách được chọn.\n` +
+    "Bạn vui lòng chọn thêm chỗ."
+  );
+}
+
+function ttSetupBackButtons() {
+  const routesBtn = document.getElementById("back-to-routes-btn");
+  if (routesBtn) {
+    routesBtn.onclick = (e) => {
+      e.preventDefault();
+      window.location.href = ttLastRoutesUrl();
+    };
   }
 
-  alert(msg);
+  const seatsBtn = document.getElementById("back-to-seats-btn");
+  if (seatsBtn) {
+    seatsBtn.onclick = (e) => {
+      e.preventDefault();
+      window.location.href = ttTicketsUrl();
+    };
+  }
+
+  const infoBtn = document.getElementById("back-to-info-btn");
+  if (infoBtn) {
+    infoBtn.onclick = (e) => {
+      e.preventDefault();
+      window.location.href = "information.html";
+    };
+  }
 }
 
 async function ttLoadStations() {
@@ -156,23 +196,24 @@ window.logout = async function logout() {
 
 // Override home search to pass real query params to routes.html
 window.searchTrains = async function searchTrains() {
-	if (!window.__ttStations) await ttLoadStations();
-	const from = document.getElementById("fromStation")?.value.trim() || "";
-	const to = document.getElementById("toStation")?.value.trim() || "";
-	const date = document.getElementById("departDate")?.value || "";
-	const persons = document.getElementById("numPersons")?.value || "1";
-	localStorage.setItem("hanhKhach", persons);
-	const params = new URLSearchParams({
-    	from,
-    	to,
-    	gaDiId: ttStationIdByName(from),
-    	gaDenId: ttStationIdByName(to),
-    	date,
-    	persons,
-  	});
-	const routesUrl = `routes.html?${params.toString()}`;
-	localStorage.setItem("lastRoutesUrl", routesUrl);
-	window.location.href = routesUrl;};
+  if (!window.__ttStations) await ttLoadStations();
+  const from = document.getElementById("fromStation")?.value.trim() || "";
+  const to = document.getElementById("toStation")?.value.trim() || "";
+  const date = document.getElementById("departDate")?.value || "";
+  const persons = document.getElementById("numPersons")?.value || "1";
+  localStorage.setItem("hanhKhach", persons);
+  const params = new URLSearchParams({
+    from,
+    to,
+    gaDiId: ttStationIdByName(from),
+    gaDenId: ttStationIdByName(to),
+    date,
+    persons,
+  });
+  const routesUrl = `routes.html?${params.toString()}`;
+  localStorage.setItem("lastRoutesUrl", routesUrl);
+  window.location.href = routesUrl;
+};
 
 window.viewRoute = async function viewRoute(from, to) {
   if (!window.__ttStations) await ttLoadStations();
@@ -185,7 +226,10 @@ window.viewRoute = async function viewRoute(from, to) {
     date: today,
     persons: "1",
   });
-  window.location.href = `routes.html?${params.toString()}`;
+  const routesUrl = `routes.html?${params.toString()}`;
+  localStorage.setItem("hanhKhach", "1");
+  localStorage.setItem("lastRoutesUrl", routesUrl);
+  window.location.href = routesUrl;
 };
 
 // Override routes.js renderer: load trips from /api/trips instead of mockTrains
@@ -253,91 +297,53 @@ window.renderSearchResults = async function renderSearchResults(params) {
 };
 
 window.selectTrain = function selectTrain(chuyenTauId) {
-  	const trip = (window.__lastTrips || []).find(t => t.id === chuyenTauId) || { id: chuyenTauId };
- 	const persons = new URLSearchParams(window.location.search).get("persons")
-  	|| localStorage.getItem("hanhKhach")
-  	|| "1";
-
-	localStorage.setItem("hanhKhach", persons);
-	localStorage.setItem(
-	  "lastRoutesUrl",
-	  `routes.html${window.location.search || ""}`
-	);
-  	localStorage.setItem("chuyenTauId", chuyenTauId);
-  	localStorage.removeItem("selectedSeatIds");
-	localStorage.removeItem("selectedSeats");
-	localStorage.removeItem("selectedSeatPrices");
-	localStorage.removeItem("selectedTicketTotal");
-	localStorage.removeItem("createdTicket");
-	localStorage.removeItem("idVe");
-	localStorage.setItem("selectedTrip", JSON.stringify(trip));
-	localStorage.setItem("maTau", trip.tenTau || trip.idTau || chuyenTauId);
-	localStorage.setItem("gioDi", ttTime(trip.ngayGioKhoiHanh));
-	localStorage.setItem("gaDi", trip.gaDi || localStorage.getItem("gaDi") || "");
-	localStorage.setItem("gaDen", trip.gaDen || localStorage.getItem("gaDen") || "");
-	localStorage.setItem("ngayDi", trip.ngayGioKhoiHanh ? trip.ngayGioKhoiHanh.substring(0, 10) : "");
-	window.location.href = `tickets.html?chuyenTauId=${encodeURIComponent(chuyenTauId)}`;
+  const trip = (window.__lastTrips || []).find(t => t.id === chuyenTauId) || { id: chuyenTauId };
+  const persons = new URLSearchParams(window.location.search).get("persons")
+    || localStorage.getItem("hanhKhach")
+    || "1";
+  localStorage.setItem("hanhKhach", persons);
+  localStorage.setItem("lastRoutesUrl", `routes.html${window.location.search || ""}`);
+  localStorage.setItem("chuyenTauId", chuyenTauId);
+  localStorage.removeItem("selectedSeatIds");
+  localStorage.removeItem("selectedSeats");
+  localStorage.removeItem("selectedSeatPrices");
+  localStorage.removeItem("selectedTicketTotal");
+  localStorage.removeItem("createdTicket");
+  localStorage.removeItem("idVe");
+  localStorage.setItem("selectedTrip", JSON.stringify(trip));
+  localStorage.setItem("maTau", trip.tenTau || trip.idTau || chuyenTauId);
+  localStorage.setItem("gioDi", ttTime(trip.ngayGioKhoiHanh));
+  localStorage.setItem("gaDi", trip.gaDi || localStorage.getItem("gaDi") || "");
+  localStorage.setItem("gaDen", trip.gaDen || localStorage.getItem("gaDen") || "");
+  localStorage.setItem("ngayDi", trip.ngayGioKhoiHanh ? trip.ngayGioKhoiHanh.substring(0, 10) : "");
+  window.location.href = `tickets.html?chuyenTauId=${encodeURIComponent(chuyenTauId)}`;
 };
 
-function ttGetCoachTabs() {
-  let tabsWrap = document.getElementById("coach-tabs");
-  if (tabsWrap) return tabsWrap;
-
-  const seatGrid = document.querySelector(".seat-grid-container");
-  const legend = seatGrid?.previousElementSibling;
-  const card = seatGrid?.closest(".p-4.bg-white, .p-4");
-  if (!card) return null;
-
-  tabsWrap = document.createElement("div");
-  tabsWrap.id = "coach-tabs";
-  tabsWrap.className = "d-flex gap-2 mb-4 overflow-x-auto pb-1";
-
-  if (legend && legend.parentElement === card) {
-    card.insertBefore(tabsWrap, legend);
-  } else if (seatGrid && seatGrid.parentElement === card) {
-    card.insertBefore(tabsWrap, seatGrid);
-  } else {
-    card.appendChild(tabsWrap);
-  }
-  return tabsWrap;
-}
-
 function ttRenderCoachTabs(coaches, activeCoach) {
-  const tabsWrap = ttGetCoachTabs();
+  const tabsWrap = document.getElementById("coach-tabs");
   if (!tabsWrap || !Array.isArray(coaches) || coaches.length === 0) return;
-
-  const normalizedCoaches = [...new Set(coaches.map(c => String(c)))].sort((a, b) => Number(a) - Number(b));
-  window.__ttCoaches = normalizedCoaches;
-  const active = String(activeCoach || window.__ttCurrentCoach || normalizedCoaches[0]);
-  window.__ttCurrentCoach = active;
-
-  tabsWrap.innerHTML = normalizedCoaches
+  const active = String(activeCoach || coaches[0]);
+  tabsWrap.innerHTML = coaches
     .map(c => `<button type="button" class="btn-coach-tab ${String(c) === active ? "active" : ""}" data-coach="${c}">Toa ${c}</button>`)
     .join("");
-
   tabsWrap.querySelectorAll(".btn-coach-tab").forEach(btn => {
     btn.addEventListener("click", () => {
-      const coach = btn.dataset.coach;
-      localStorage.removeItem("selectedSeatIds");
-      localStorage.removeItem("selectedSeats");
-      localStorage.removeItem("selectedSeatPrices");
-      ttRenderCoachTabs(window.__ttCoaches || normalizedCoaches, coach);
-      ttRenderSeatsForCoach(coach);
+      ttRenderCoachTabs(window.__ttCoaches || coaches, btn.dataset.coach);
+      ttRenderSeatsForCoach(btn.dataset.coach);
     });
   });
 }
 
-
-
-function ttShowMissingSeatModal(maxSeats, selectedCount) {
-  const missingCount = maxSeats - selectedCount;
-
-  alert(
-    `Bạn đang chọn thiếu ${missingCount} chỗ!\n\n` +
-    `Hiện tại chỉ có ${selectedCount} chỗ / ${maxSeats} hành khách được chọn.\n` +
-    `Bạn vui lòng chọn thêm chỗ.`
-  );
+function ttEnsureCoachTabs() {
+  const tabsWrap = document.getElementById("coach-tabs");
+  const coaches = window.__ttCoaches || [];
+  if (!tabsWrap || coaches.length === 0) return;
+  const buttons = tabsWrap.querySelectorAll(".btn-coach-tab");
+  if (buttons.length !== coaches.length) {
+    ttRenderCoachTabs(coaches, window.__ttCurrentCoach || coaches[0]);
+  }
 }
+
 async function ttInitTicketsPage() {
   const seatGrid = document.querySelector(".seat-grid-container");
   if (!seatGrid) return;
@@ -345,11 +351,6 @@ async function ttInitTicketsPage() {
   const tripId = params.get("chuyenTauId") || localStorage.getItem("chuyenTauId");
   const trip = JSON.parse(localStorage.getItem("selectedTrip") || "{}");
   if (!tripId) return;
-
-  localStorage.removeItem("selectedSeatIds");
-  localStorage.removeItem("selectedSeats");
-  localStorage.removeItem("selectedSeatPrices");
-  localStorage.removeItem("selectedTicketTotal");
 
   document.getElementById("display-route") && (document.getElementById("display-route").innerText = `${trip.tenTau || trip.idTau || tripId} - ${trip.gaDi || ""} ➜ ${trip.gaDen || ""}`);
   document.getElementById("display-date") && (document.getElementById("display-date").innerText = `${ttDate(trip.ngayGioKhoiHanh)} • ${ttTime(trip.ngayGioKhoiHanh)}`);
@@ -371,40 +372,31 @@ async function ttInitTicketsPage() {
     seatGrid.innerHTML = `<div class="text-center text-danger p-4">${e.message}</div>`;
   }
 
-  const continueBtn = document.getElementById("continue-seat-btn");
+  const continueBtn = document.getElementById("continue-seat-btn") || document.querySelector("button.btn.btn-warning");
   if (continueBtn) {
-	  continueBtn.onclick = null;
-	  continueBtn.removeAttribute("onclick");
-	  continueBtn.addEventListener("click", () => {
-		  const ids = JSON.parse(localStorage.getItem("selectedSeatIds") || "[]");
-		  const maxSeats = Number(localStorage.getItem("hanhKhach") || "1");
-		
-		  if (ids.length < maxSeats) {
-		    ttShowMissingSeatModal(maxSeats, ids.length);
-		    return;
-		  }
-		
-		  ttToast("Đặt chỗ thành công! Đang chuyển sang cổng thanh toán...", "success");
-		  setTimeout(() => {
-		    window.location.href = "information.html";
-		  }, 600);
-		});
-  	}
-  const backBtn = document.getElementById("back-to-routes-btn");
-	if (backBtn) {
-	  backBtn.onclick = null;
-	  backBtn.addEventListener("click", (e) => {
-	    e.preventDefault();
-	    const url = localStorage.getItem("lastRoutesUrl") || "routes.html";
-	    window.location.href = url;
-	  });
-	}
+    continueBtn.onclick = null;
+    continueBtn.removeAttribute("onclick");
+    continueBtn.addEventListener("click", () => {
+      const ids = JSON.parse(localStorage.getItem("selectedSeatIds") || "[]");
+      const maxSeats = Number(localStorage.getItem("hanhKhach") || "1");
+
+      if (ids.length < maxSeats) {
+        ttShowMissingSeatModal(maxSeats, ids.length);
+        return;
+      }
+
+      window.location.href = "information.html";
+    });
+  }
+
+  ttSetupBackButtons();
 }
 
 function ttRenderSeatsForCoach(coach) {
   const seatGrid = document.querySelector(".seat-grid-container");
   if (!seatGrid || !coach) return;
   window.__ttCurrentCoach = String(coach);
+  ttEnsureCoachTabs();
   const summaryCoach = document.getElementById("summary-coach");
   if (summaryCoach) summaryCoach.innerText = `Toa ${coach}`;
   const seats = (window.__ttSeats || []).filter(s => String(s.soToa) === String(coach));
@@ -426,33 +418,25 @@ function ttRenderSeatsForCoach(coach) {
       let prices = JSON.parse(localStorage.getItem("selectedSeatPrices") || "{}");
       const maxSeats = Number(localStorage.getItem("hanhKhach") || "1");
       if (selected.includes(id)) {
-		  selected = selected.filter(x => x !== id);
-		  labels = labels.filter(x => x !== label);
-		  delete prices[id];
-		  el.classList.remove("selected");
-		} else {
-		  if (selected.length >= maxSeats) {
-		    const removedId = selected.shift();
-		    labels.shift();
-		
-		    if (removedId) {
-		      delete prices[removedId];
-		
-		      const oldSeatEl = document.querySelector(
-		        `.seat-box[data-seat-id="${removedId}"]`
-		      );
-		
-		      if (oldSeatEl) {
-		        oldSeatEl.classList.remove("selected");
-		      }
-		    }
-		  }
-		
-		  selected.push(id);
-		  labels.push(label);
-		  prices[id] = price;
-		  el.classList.add("selected");
-		}
+        selected = selected.filter(x => x !== id);
+        labels = labels.filter(x => x !== label);
+        delete prices[id];
+        el.classList.remove("selected");
+      } else {
+        if (selected.length >= maxSeats) {
+          const removedId = selected.shift();
+          labels.shift();
+          if (removedId) {
+            delete prices[removedId];
+            const oldSeatEl = document.querySelector(`.seat-box[data-seat-id="${removedId}"]`);
+            if (oldSeatEl) oldSeatEl.classList.remove("selected");
+          }
+        }
+        selected.push(id);
+        labels.push(label);
+        prices[id] = price;
+        el.classList.add("selected");
+      }
       localStorage.setItem("selectedSeatIds", JSON.stringify(selected));
       localStorage.setItem("selectedSeats", JSON.stringify(labels));
       localStorage.setItem("selectedSeatPrices", JSON.stringify(prices));
@@ -470,11 +454,10 @@ function ttUpdateSeatSummary() {
   localStorage.setItem("selectedSeatCount", String(ids.length));
   localStorage.setItem("selectedTicketTotal", String(total));
 
+  ttEnsureCoachTabs();
   const badgeBox = document.getElementById("selected-seat-box");
-  if (badgeBox) {
-    badgeBox.innerHTML = labels.length
-      ? labels.map(l => `<span class="badge-seat-tag">${l}</span>`).join("")
-      : `<span class="text-muted small">Chưa chọn ghế</span>`;
+  if (badgeBox && badgeBox.id === "selected-seat-box") {
+    badgeBox.innerHTML = labels.length ? labels.map(l => `<span class="badge-seat-tag">${l}</span>`).join("") : `<span class="text-muted small">Chưa chọn ghế</span>`;
   }
   const strongs = document.querySelectorAll(".d-flex.justify-content-between.mb-2.small strong");
   strongs.forEach(s => s.innerText = String(ids.length));
@@ -483,47 +466,24 @@ function ttUpdateSeatSummary() {
   const totalEl = document.querySelector("h4.text-warning");
   if (totalEl) totalEl.innerText = ttMoney(total);
 }
-async function ttGetLoginUser() {
-  let user = ttCurrentUser();
 
-  try {
-    const apiUser = await ttApi("/auth/me");
-    if (apiUser) {
-      user = apiUser;
-      localStorage.setItem("currentUser", JSON.stringify(apiUser));
-    }
-  } catch (e) {
-    console.warn("Không lấy được user từ /auth/me, dùng currentUser trong localStorage");
-  }
-
-  return user;
-}
-async function ttInitInformationPage() {
+function ttInitInformationPage() {
   const continueBtn = document.getElementById("continueBtn");
   if (!continueBtn) return;
   const labels = JSON.parse(localStorage.getItem("selectedSeats") || "[]");
   const total = Number(localStorage.getItem("selectedTicketTotal") || 0);
   const trip = JSON.parse(localStorage.getItem("selectedTrip") || "{}");
-  
-  const user = await ttGetLoginUser();
+  const user = ttCurrentUser();
 
-	if (user) {
-	  const bookerName = document.getElementById("bookerName");
-	  const phone = document.getElementById("phone");
-	  const email = document.getElementById("email");
-	
-	  if (bookerName && !bookerName.value.trim()) {
-	    bookerName.value = user.hoTen || user.fullName || "";
-	  }
-	
-	  if (phone && !phone.value.trim()) {
-	    phone.value = user.sdt || user.phone || "";
-	  }
-	
-	  if (email && !email.value.trim()) {
-	    email.value = user.email || "";
-	  }
-	}
+  if (user) {
+    const bookerName = document.getElementById("bookerName");
+    const phone = document.getElementById("phone");
+    const email = document.getElementById("email");
+
+    if (bookerName && !bookerName.value.trim()) bookerName.value = user.hoTen || user.fullName || "";
+    if (phone && !phone.value.trim()) phone.value = user.sdt || user.phone || "";
+    if (email && !email.value.trim()) email.value = user.email || "";
+  }
 
   const summarySeats = document.getElementById("selectedSeatsSummary");
   if (summarySeats) summarySeats.innerHTML = labels.map(l => `<em>${l}</em>`).join("");
@@ -555,21 +515,13 @@ async function ttInitInformationPage() {
       return;
     }
     const seatIds = JSON.parse(localStorage.getItem("selectedSeatIds") || "[]");
-    const bookerName = document.getElementById("bookerName")?.value.trim();
-	const phone = document.getElementById("phone")?.value.trim();
-	const email = document.getElementById("email")?.value.trim();
-	
-	if (!bookerName || !phone || !email) {
-	  alert("Vui lòng nhập đủ thông tin người đặt vé");
-	  return;
-	}
     const passengers = [...document.querySelectorAll(".passenger-card")].map(card => ({
       hoTen: card.querySelector(".passenger-name")?.value.trim(),
       ngaySinh: card.querySelector(".birth-date")?.value,
       CCCD: card.querySelector(".cccd")?.value.trim(),
       sdt: document.getElementById("phone")?.value.trim(),
     }));
-    if (seatIds.length === 0 || passengers.some(p => !p.hoTen)) {
+    if (seatIds.length === 0 || passengers.some(p => !p.hoTen || !p.ngaySinh || !p.CCCD)) {
       alert("Vui lòng nhập đủ thông tin hành khách");
       return;
     }
@@ -586,6 +538,8 @@ async function ttInitInformationPage() {
       alert(e.message);
     }
   });
+
+  ttSetupBackButtons();
 }
 
 function ttInitPaymentPage() {
@@ -594,6 +548,12 @@ function ttInitPaymentPage() {
   const labels = JSON.parse(localStorage.getItem("selectedSeats") || "[]");
   const ticket = JSON.parse(localStorage.getItem("createdTicket") || "{}");
   const amount = Number(ticket.tongTien || localStorage.getItem("selectedTicketTotal") || 0);
+  const trip = JSON.parse(localStorage.getItem("selectedTrip") || "{}");
+
+  document.getElementById("paymentTrain") && (document.getElementById("paymentTrain").innerText = trip.tenTau || trip.idTau || "");
+  document.getElementById("paymentRoute") && (document.getElementById("paymentRoute").innerText = `${trip.gaDi || ""} → ${trip.gaDen || ""}`);
+  document.getElementById("paymentDate") && (document.getElementById("paymentDate").innerText = `${ttDate(trip.ngayGioKhoiHanh)} - ${ttTime(trip.ngayGioKhoiHanh)}`);
+
   document.getElementById("paymentSeatsSummary") && (document.getElementById("paymentSeatsSummary").innerHTML = labels.map(l => `<em>${l}</em>`).join(""));
   document.getElementById("paymentTicketLabel") && (document.getElementById("paymentTicketLabel").innerText = `Giá vé (${labels.length} vé)`);
   document.getElementById("paymentTicketPrice") && (document.getElementById("paymentTicketPrice").innerText = ttMoney(amount));
@@ -615,45 +575,59 @@ function ttInitPaymentPage() {
       });
       localStorage.setItem("paidTicketId", ticketId);
       alert("Thanh toán thành công");
-	  window.location.href = `ticket-detail.html?idVe=${encodeURIComponent(ticketId)}`;
+      window.location.href = `ticket-detail.html?idVe=${encodeURIComponent(ticketId)}`;
     } catch (e) {
       alert(e.message);
     }
   });
+
+  ttSetupBackButtons();
 }
 
-function ttGetCurrentUserIdForTickets() {
-  const user = ttCurrentUser();
-  return user && user.id ? user.id : "";
-}
+
 
 function ttDetectTicketStatusGroup() {
   const page = location.pathname.split("/").pop();
-
   if (page === "tickets-upcoming.html") return "upcoming";
   if (page === "tickets-pending.html") return "pending";
   if (page === "tickets-cancelled.html") return "cancelled";
-  if (page === "tickets-completed.html") return "completed"; 
+  if (page === "tickets-completed.html") return "completed";
+  return "";
+}
+
+async function ttGetCurrentUserIdForTickets() {
+  const user = ttCurrentUser();
+  if (user && user.id) return user.id;
+
+  try {
+    const apiUser = await ttApi("/auth/me");
+    if (apiUser && apiUser.id) {
+      localStorage.setItem("currentUser", JSON.stringify(apiUser));
+      return apiUser.id;
+    }
+  } catch (e) {
+    console.warn("Không lấy được user hiện tại:", e.message);
+  }
+
   return "";
 }
 
 async function ttInitMyTicketsPage() {
   const container = document.getElementById("ticketListContainer");
   const statusGroup = ttDetectTicketStatusGroup();
-
   if (!container || !statusGroup) return;
 
-  const userId = ttGetCurrentUserIdForTickets();
-  if (!userId) {
-	  container.innerHTML = `
-	    <section class="ticket-card panel">
-	      <div class="text-muted p-4">Vui lòng đăng nhập để xem vé.</div>
-	    </section>
-	  `;
-	  return;
-	}
-
   container.innerHTML = `<div class="text-center p-5">Đang tải dữ liệu...</div>`;
+
+  const userId = await ttGetCurrentUserIdForTickets();
+  if (!userId) {
+    container.innerHTML = `
+      <section class="ticket-card panel">
+        <div class="text-muted p-4">Vui lòng đăng nhập để xem vé.</div>
+      </section>
+    `;
+    return;
+  }
 
   try {
     await ttLoadTicketCounts(userId);
@@ -683,17 +657,13 @@ async function ttInitMyTicketsPage() {
 
 async function ttLoadTicketCounts(userId) {
   const groups = ["upcoming", "pending", "cancelled", "completed"];
-
   const results = await Promise.allSettled(
-    groups.map(g =>
-      ttApi(`/tickets?userId=${encodeURIComponent(userId)}&statusGroup=${g}`)
-    )
+    groups.map(g => ttApi(`/tickets?userId=${encodeURIComponent(userId)}&statusGroup=${g}`))
   );
 
   groups.forEach((g, i) => {
     const el = document.getElementById(`${g}Count`);
     if (!el) return;
-
     const list = results[i].status === "fulfilled" ? results[i].value || [] : [];
     el.innerText = `(${list.length})`;
   });
@@ -742,15 +712,15 @@ function ttRenderMyTicketCard(ticket, statusGroup) {
   if (statusGroup === "completed") {
     statusText = "Đã hoàn thành";
     statusClass = "plain";
+    const reviewButton = ticket.hasReview
+  		? `<a class="outline-btn review-btn text-center" href="reviews.html?idVe=${encodeURIComponent(id)}&mode=view">Xem đánh giá</a>`
+  		: `<a class="outline-btn review-btn text-center" href="reviews.html?idVe=${encodeURIComponent(id)}">Đánh giá</a>`;
     actionButtons = `
       <a class="outline-btn" href="ticket-detail.html?idVe=${encodeURIComponent(id)}">
         <i class="bi bi-download"></i>Xem chi tiết
       </a>
+      ${reviewButton}
     `;
-    const reviewButton = ticket.hasReview
-      ? `<button class="outline-btn review-btn" type="button" disabled>Đã đánh giá</button>`
-      : `<a class="outline-btn review-btn text-center" href="reviews.html?idVe=${encodeURIComponent(id)}">Đánh giá</a>`;
-    actionButtons += reviewButton;
   }
 
   return `
@@ -789,7 +759,6 @@ function ttRenderMyTicketCard(ticket, statusGroup) {
 
 async function ttCancelTicket(ticketId) {
   if (!ticketId) return;
-
   if (!confirm("Bạn chắc chắn muốn hủy vé này?")) return;
 
   try {
@@ -797,7 +766,6 @@ async function ttCancelTicket(ticketId) {
       method: "POST",
       body: JSON.stringify({ ticketId })
     });
-
     alert("Hủy vé thành công");
     ttInitMyTicketsPage();
   } catch (e) {
@@ -807,15 +775,9 @@ async function ttCancelTicket(ticketId) {
 
 function ttFormatTicketDateTime(value) {
   if (!value) return "Chưa rõ";
-
   const d = new Date(value);
   if (Number.isNaN(d.getTime())) return ttEscapeHtml(String(value));
-
-  return (
-    d.toLocaleDateString("vi-VN") +
-    " - " +
-    d.toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" })
-  );
+  return d.toLocaleDateString("vi-VN") + " - " + d.toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" });
 }
 
 function ttEscapeHtml(value) {
@@ -828,20 +790,15 @@ function ttEscapeHtml(value) {
 }
 
 document.addEventListener("DOMContentLoaded", () => {
-  const page = location.pathname.split("/").pop();
-
-  if (page === "home.html" || page === "routes.html") {
-    ttLoadStations();
-  }
-
+  ttLoadStations();
   const searchBtn = document.getElementById("searchTrainBtn");
   if (searchBtn) {
     searchBtn.onclick = null;
     searchBtn.addEventListener("click", window.searchTrains);
   }
-
   ttInitTicketsPage();
   ttInitInformationPage();
   ttInitPaymentPage();
   ttInitMyTicketsPage();
+  ttSetupBackButtons();
 });
