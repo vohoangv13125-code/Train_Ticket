@@ -35,6 +35,7 @@ public class BookingService {
 
 	    return maChu + (max + 1);
 	}
+	
 	public boolean giuGhe(String idGheChuyen) {
 	    EntityManager em = HibernateUtil.getEntityManager();
 	    EntityTransaction tx = em.getTransaction();
@@ -75,6 +76,7 @@ public class BookingService {
 	        em.close();
 	    }
 	}
+	
 	public Ve taoVe(String idNguoiDat, List<String> dsGhe, List<HanhKhach> dsHanhKhach) {
 	    EntityManager em = HibernateUtil.getEntityManager();
 	    EntityTransaction tx = em.getTransaction();
@@ -118,6 +120,15 @@ public class BookingService {
 
 	            if (gheChuyen == null) {
 	                throw new RuntimeException("Khong tim thay ghe: " + idGheChuyen);
+	            }
+
+	            Long count = em.createQuery(
+	                "SELECT COUNT(c) FROM ChiTietVe c WHERE c.gheChuyen.id = :idGheChuyen",
+	                Long.class
+	            ).setParameter("idGheChuyen", idGheChuyen).getSingleResult();
+	            
+	            if (count != null && count > 0) {
+	                throw new RuntimeException("Ghe da duoc ban truoc do: " + idGheChuyen);
 	            }
 
 	            if (!"TRONG".equals(gheChuyen.getTrangThaiGheNgoi())
@@ -166,4 +177,3 @@ public class BookingService {
 	    }
 	}
 }
-

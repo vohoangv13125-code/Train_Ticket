@@ -31,9 +31,8 @@
         <div class="collapse navbar-collapse" id="menu">
           <ul class="navbar-nav mx-auto main-menu">
             <li class="nav-item">
-              <a class="nav-link active" href="index.html">Trang chủ</a>
+              <a class="nav-link active" href="home.html">Trang chủ</a>
             </li>
-
             <li class="nav-item">
               <a class="nav-link" href="tickets-upcoming.html">Vé của tôi</a>
             </li>
@@ -60,7 +59,7 @@
 
           <div class="qr-box">
             <span>Mã đặt vé</span>
-            <h2>TKN5SVTIWG6vvvv</h2>
+            <h2 id="ticketCode">Đang tải...</h2>
             <div class="qr-placeholder" id="qrcode"></div>
             <p>Vui lòng xuất trình mã QR này khi lên tàu</p>
           </div>
@@ -68,43 +67,41 @@
           <div class="ticket-info-box">
             <div class="info-head">
               <h3>Thông tin vé</h3>
-              <span>Đã thanh toán</span>
+              <span id="ticketStatus" class="badge">Đang tải...</span>
             </div>
             <div class="row gy-3">
               <div class="col-6">
-                <span>Chuyến tàu</span><strong>SE1</strong>
+                <span>Chuyến tàu</span><strong id="trainName">---</strong>
               </div>
               <div class="col-6">
-                <span>Tuyến</span><strong>Sài Gòn → Hà Nội</strong>
+                <span>Tuyến</span><strong id="route">---</strong>
               </div>
               <div class="col-6">
-                <span>Ngày khởi hành</span><strong>20/05/2026</strong>
+                <span>Ngày khởi hành</span><strong id="departDate">---</strong>
               </div>
               <div class="col-6">
-                <span>Giờ khởi hành</span><strong>06:00</strong>
+                <span>Giờ khởi hành</span><strong id="departTime">---</strong>
               </div>
               <div class="col-12">
                 <span>Ghế đã đặt</span>
-                <div class="seat-list detail-seats">
-                  <em>C1-39</em><em>C1-40</em>
+                <div class="seat-list detail-seats" id="seatsList">
+                  <em>---</em>
                 </div>
               </div>
               <div class="col-12">
                 <span>Hành khách</span>
-                <p class="passenger-list">
-                  1. 1 - 1111111111<br />2. 11111 - 11111111111
-                </p>
+                <p class="passenger-list" id="passengerList">---</p>
               </div>
             </div>
             <div class="detail-total">
-              <b>Tổng thanh toán</b><strong>2.400.000đ</strong>
+              <b>Tổng thanh toán</b><strong id="totalAmount">---</strong>
             </div>
           </div>
 
           <div class="confirm-info">
             <p>Thông tin xác nhận đã được gửi đến:</p>
-            <span>📧 Email: abc@gmail.com</span>
-            <span>📱 SĐT: 1111111111</span>
+            <span id="emailInfo">📧 Email: ---</span>
+            <span id="phoneInfo">📱 SĐT: ---</span>
           </div>
 
           <div class="detail-buttons">
@@ -114,51 +111,202 @@
             <button class="outline-btn resend-email">
               <i class="bi bi-envelope"></i>Gửi lại email
             </button>
-            <a class="outline-btn" href="tickets-completed.html"
+            <a class="outline-btn" href="javascript:history.back()"
               ><i class="bi bi-arrow-left"></i>Quay lại</a
             >
           </div>
         </section>
       </div>
-    </main>
-    <footer class="site-footer">
-      <div class="container footer-container">
-        <div class="row">
-          <div class="col-lg-3 col-sm-6 footer-brand">
-            <h3><i class="bi bi-train-front"></i>G7 TrainTick</h3>
-            <p>
-              Hệ thống đặt vé tàu trực tuyến nhanh chóng, an toàn và tiện lợi.
-            </p>
-          </div>
-          <div class="col-lg-3 col-sm-6 footer-col">
-            <h4>Về TrainTick</h4>
-            <a>Giới thiệu</a>
-            <a>Điều khoản sử dụng</a>
-            <a>Chính sách bảo mật</a>
-            <a>Quy chế hoạt động</a>
-          </div>
-          <div class="col-lg-3 col-sm-6 footer-col">
-            <h4>Hỗ trợ</h4>
-            <a>Hướng dẫn đặt vé</a>
-            <a>Chính sách hoàn vé</a>
-            <a>Câu hỏi thường gặp</a>
-            <a>Liên hệ</a>
-          </div>
-          <div class="col-lg-3 col-sm-6 footer-contact">
-            <h4>Liên hệ</h4>
-            <p><i class="bi bi-telephone"></i>Hotline: 1900-xxxx</p>
-            <p><i class="bi bi-envelope"></i>support@g7traintick.vn</p>
-            <p><i class="bi bi-geo-alt"></i>Hà Nội, Việt Nam</p>
-          </div>
-        </div>
-        <div class="footer-rule"></div>
-        <p class="copyright">© 2026 G7 TrainTick. Tất cả quyền được bảo lưu.</p>
-      </div>
     </footer>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/qrcodejs/qrcode.min.js"></script>
-    <script src="js/function4.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-      <script src="js/api-front.js"></script>
+    <script src="js/api-front.js"></script>
+    <script>
+      // Lấy idVe từ URL - KHÔNG dùng localStorage
+      function getTicketIdFromUrl() {
+        const params = new URLSearchParams(window.location.search);
+        // Ưu tiên URL parameter, không dùng localStorage
+        return params.get("idVe") || params.get("ticketId");
+      }
+
+      // Format tiền
+      function formatMoney(value) {
+        const n = Number(value || 0);
+        return n.toLocaleString("vi-VN") + "đ";
+      }
+
+      // Format ngày giờ
+      function formatDateTime(dateStr) {
+        if (!dateStr) return "Chưa có";
+        const d = new Date(dateStr);
+        if (isNaN(d.getTime())) return dateStr;
+        return d.toLocaleDateString("vi-VN") + " - " + d.toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" });
+      }
+
+      // Format ngày
+      function formatDate(dateStr) {
+        if (!dateStr) return "Chưa có";
+        const d = new Date(dateStr);
+        if (isNaN(d.getTime())) return dateStr;
+        return d.toLocaleDateString("vi-VN");
+      }
+
+      // Format giờ
+      function formatTime(dateStr) {
+        if (!dateStr) return "Chưa có";
+        const d = new Date(dateStr);
+        if (isNaN(d.getTime())) return "";
+        return d.toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" });
+      }
+
+      // Lấy text trạng thái
+      function getStatusText(status) {
+        const statusMap = {
+          "CHO_THANH_TOAN": "Chờ thanh toán",
+          "DA_THANH_TOAN": "Đã thanh toán",
+          "DA_HUY": "Đã hủy",
+          "HOAN_THANH": "Đã hoàn thành"
+        };
+        return statusMap[status] || status;
+      }
+
+      // Lấy màu cho trạng thái
+      function getStatusClass(status) {
+        const classMap = {
+          "CHO_THANH_TOAN": "bg-warning text-dark",
+          "DA_THANH_TOAN": "bg-success text-white",
+          "DA_HUY": "bg-danger text-white",
+          "HOAN_THANH": "bg-info text-dark"
+        };
+        return classMap[status] || "bg-secondary text-white";
+      }
+
+      // Tải thông tin vé từ API
+      async function loadTicketDetail() {
+        const ticketId = getTicketIdFromUrl();
+        
+        if (!ticketId) {
+          document.getElementById("ticketCode").innerText = "Không tìm thấy mã vé";
+          document.getElementById("ticketStatus").innerText = "Lỗi";
+          document.getElementById("ticketStatus").className = "badge bg-danger";
+          return;
+        }
+
+        try {
+          // Gọi API lấy chi tiết vé
+          const ticket = await ttApi(`/tickets/detail?idVe=${encodeURIComponent(ticketId)}`);
+          
+          if (!ticket) {
+            throw new Error("Không tìm thấy thông tin vé");
+          }
+
+          // Hiển thị thông tin cơ bản
+          document.getElementById("ticketCode").innerText = ticket.id;
+          document.getElementById("ticketStatus").innerText = getStatusText(ticket.trangThaiVe);
+          document.getElementById("ticketStatus").className = `badge ${getStatusClass(ticket.trangThaiVe)}`;
+          
+          // Hiển thị thông tin chuyến tàu
+          document.getElementById("trainName").innerText = ticket.tenTau || "Đang cập nhật";
+          document.getElementById("route").innerText = `${ticket.gaDi || "?"} → ${ticket.gaDen || "?"}`;
+          document.getElementById("departDate").innerText = formatDate(ticket.ngayGioKhoiHanh);
+          document.getElementById("departTime").innerText = formatTime(ticket.ngayGioKhoiHanh);
+          
+          // Hiển thị ghế đã đặt
+          if (ticket.ghe) {
+            const seats = ticket.ghe.split(',');
+            const seatsHtml = seats.map(seat => `<em>${seat.trim()}</em>`).join('');
+            document.getElementById("seatsList").innerHTML = seatsHtml;
+          }
+          
+          // Hiển thị danh sách hành khách
+          if (ticket.danhSachHanhKhach) {
+            const passengers = ticket.danhSachHanhKhach.split(',');
+            const cccdList = ticket.danhSachCCCD ? ticket.danhSachCCCD.split(',') : [];
+            const sdtList = ticket.danhSachSDT ? ticket.danhSachSDT.split(',') : [];
+            
+            let passengersHtml = "";
+            for (let i = 0; i < passengers.length; i++) {
+              passengersHtml += `${i+1}. ${passengers[i].trim()}`;
+              if (cccdList[i]) passengersHtml += ` - CCCD: ${cccdList[i].trim()}`;
+              if (sdtList[i]) passengersHtml += ` - SĐT: ${sdtList[i].trim()}`;
+              passengersHtml += "<br>";
+            }
+            document.getElementById("passengerList").innerHTML = passengersHtml || "---";
+          }
+          
+          // Hiển thị tổng tiền
+          document.getElementById("totalAmount").innerText = formatMoney(ticket.tongTien);
+          
+          // Hiển thị thông tin người đặt
+          if (ticket.emailNguoiDat) {
+            document.getElementById("emailInfo").innerHTML = `📧 Email: ${ticket.emailNguoiDat}`;
+          }
+          if (ticket.sdtNguoiDat) {
+            document.getElementById("phoneInfo").innerHTML = `📱 SĐT: ${ticket.sdtNguoiDat}`;
+          }
+          
+          // Tạo QR code
+          if (typeof QRCode !== "undefined" && document.getElementById("qrcode")) {
+            // Xóa nội dung cũ
+            document.getElementById("qrcode").innerHTML = "";
+            new QRCode(document.getElementById("qrcode"), {
+              text: ticket.id,
+              width: 150,
+              height: 150,
+            });
+          }
+          
+          // Xóa localStorage cache sau khi đã lấy dữ liệu thành công
+          // để tránh hiển thị sai cho lần sau
+          localStorage.removeItem("selectedTicketTotal");
+          localStorage.removeItem("createdTicket");
+          localStorage.removeItem("paidTicketId");
+          localStorage.removeItem("idVe");
+          
+        } catch (error) {
+          console.error("Lỗi tải vé:", error);
+          document.getElementById("ticketCode").innerText = ticketId;
+          document.getElementById("ticketStatus").innerText = "Lỗi tải dữ liệu";
+          document.getElementById("ticketStatus").className = "badge bg-danger";
+          
+          // Hiển thị thông báo lỗi chi tiết
+          const errorDiv = document.createElement("div");
+          errorDiv.className = "alert alert-danger mt-3";
+          errorDiv.innerHTML = `Không thể tải thông tin vé: ${error.message}. Vui lòng thử lại sau.`;
+          document.querySelector(".ticket-info-box").appendChild(errorDiv);
+        }
+      }
+
+      // Khởi tạo khi trang load
+      document.addEventListener("DOMContentLoaded", () => {
+        loadTicketDetail();
+      });
+
+      // Download PDF
+      const downloadBtn = document.querySelector(".download-ticket");
+      if (downloadBtn) {
+        downloadBtn.addEventListener("click", function() {
+          const ticket = document.getElementById("ticketPDF");
+          if (ticket) {
+            html2pdf().set({
+              margin: [8, 8, 8, 8],
+              filename: `ve-${document.getElementById("ticketCode").innerText}.pdf`,
+              image: { type: "jpeg", quality: 1 },
+              html2canvas: { scale: 1.5, useCORS: true },
+              jsPDF: { unit: "mm", format: "a4", orientation: "portrait" }
+            }).from(ticket).save();
+          }
+        });
+      }
+
+      // Gửi lại email
+      const resendBtn = document.querySelector(".resend-email");
+      if (resendBtn) {
+        resendBtn.addEventListener("click", function() {
+          alert("Chức năng gửi lại email đang phát triển");
+        });
+      }
+    </script>
   </body>
 </html>

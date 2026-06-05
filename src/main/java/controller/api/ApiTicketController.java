@@ -71,7 +71,7 @@ public class ApiTicketController extends HttpServlet {
         try {
             StringBuilder sql = new StringBuilder();
             sql.append("SELECT v.ID, v.ngayDat, v.tongTien, v.trangThaiVe, ");
-            sql.append("u.ID AS idNguoiDat, u.hoTen AS tenNguoiDat, ");
+            sql.append("u.ID AS idNguoiDat, u.hoTen AS tenNguoiDat, u.email AS emailNguoiDat, u.sdt AS sdtNguoiDat, ");
             sql.append("ct.ID AS idChuyenTau, tau.tenTau, gaDi.tenGa AS gaDi, gaDen.tenGa AS gaDen, ");
             sql.append("ct.ngayGioKhoiHanh, ct.ngayGioDen, ");
             sql.append("GROUP_CONCAT(DISTINCT CONCAT('T', toa.soToa, '-', gn.viTriGhe) ORDER BY toa.soToa, gn.viTriGhe SEPARATOR ', ') AS ghe, ");
@@ -103,7 +103,7 @@ public class ApiTicketController extends HttpServlet {
                 sql.append("AND UPPER(v.trangThaiVe) = UPPER(?) ");
             }
 
-            sql.append("GROUP BY v.ID, v.ngayDat, v.tongTien, v.trangThaiVe, u.ID, u.hoTen, ");
+            sql.append("GROUP BY v.ID, v.ngayDat, v.tongTien, v.trangThaiVe, u.ID, u.hoTen, u.email, u.sdt, ");
             sql.append("ct.ID, tau.tenTau, gaDi.tenGa, gaDen.tenGa, ct.ngayGioKhoiHanh, ct.ngayGioDen ");
             sql.append("ORDER BY v.ngayDat DESC, v.ID DESC");
 
@@ -124,18 +124,20 @@ public class ApiTicketController extends HttpServlet {
                 item.put("trangThaiVe", value(r[3]));
                 item.put("idNguoiDat", value(r[4]));
                 item.put("hoTenNguoiDat", value(r[5]));
-                item.put("idChuyenTau", value(r[6]));
-                item.put("tenTau", value(r[7]));
-                item.put("gaDi", value(r[8]));
-                item.put("gaDen", value(r[9]));
-                item.put("ngayGioKhoiHanh", r[10]);
-                item.put("ngayGioDen", r[11]);
-                item.put("ghe", value(r[12]));
+                item.put("emailNguoiDat", value(r[6]));
+                item.put("sdtNguoiDat", value(r[7]));
+                item.put("idChuyenTau", value(r[8]));
+                item.put("tenTau", value(r[9]));
+                item.put("gaDi", value(r[10]));
+                item.put("gaDen", value(r[11]));
+                item.put("ngayGioKhoiHanh", r[12]);
+                item.put("ngayGioDen", r[13]);
+                item.put("ghe", value(r[14]));
                 int reviewCount = 0;
-                if (r[13] instanceof Number) {
-                    reviewCount = ((Number) r[13]).intValue();
-                } else if (r[13] != null) {
-                    try { reviewCount = Integer.parseInt(String.valueOf(r[13])); } catch (Exception ignored) {}
+                if (r[15] instanceof Number) {
+                    reviewCount = ((Number) r[15]).intValue();
+                } else if (r[15] != null) {
+                    try { reviewCount = Integer.parseInt(String.valueOf(r[15])); } catch (Exception ignored) {}
                 }
                 item.put("hasReview", reviewCount > 0);
                 item.put("soDanhGia", reviewCount);
@@ -149,6 +151,7 @@ public class ApiTicketController extends HttpServlet {
             em.close();
         }
     }
+    
     private void cancelTicket(HttpServletRequest request, HttpServletResponse response) throws IOException {
         String ticketId = request.getParameter("ticketId");
 
@@ -197,36 +200,139 @@ public class ApiTicketController extends HttpServlet {
             return;
         }
 
-        Ve ve = ticketService.layChiTietVe(idVe);
-        if (ve == null) {
-            ApiUtil.notFound(response, "Khong tim thay ve");
-            return;
+        EntityManager em = HibernateUtil.getEntityManager();
+        try {
+            String sql = "SELECT " +
+                         "v.ID, v.ngayDat, v.tongTien, v.trangThaiVe, " +
+                         "u.ID AS idNguoiDat, u.hoTen AS hoTenNguoiDat, u.email AS emailNguoiDat, u.sdt AS sdtNguoiDat, " +
+                         "ct.ID AS idChuyenTau, tau.tenTau, " +
+                         "gaDi.tenGa AS gaDi, gaDen.tenGa AS gaDen, " +
+                         "ct.ngayGioKhoiHanh, ct.ngayGioDen, " +
+                         "GROUP_CONCAT(DISTINCT CONCAT('T', toa.soToa, '-', gn.viTriGhe) ORDER BY toa.soToa, gn.viTriGhe SEPARATOR ', ') AS ghe, " +
+                         "GROUP_CONCAT(DISTINCT hk.hoTen ORDER BY hk.id SEPARATOR ', ') AS danhSachHanhKhach, " +
+                         "GROUP_CONCAT(DISTINCT hk.CCCD ORDER BY hk.id SEPARATOR ', ') AS danhSachCCCD, " +
+                         "GROUP_CONCAT(DISTINCT hk.sdt ORDER BY hk.id SEPARATOR ', ') AS danhSachSDT, " +
+                         "COUNT(DISTINCT dg.ID) AS soDanhGia, dg.noiDung AS danhGiaNoiDung, dg.soSao AS danhGiaSoSao, dg.phanHoi AS danhGiaPhanHoi " +
+                         "FROM `Ve` v " +
+                         "JOIN `User` u ON v.idNguoiDat = u.ID " +
+                         "LEFT JOIN `ChiTietVe` ctv ON ctv.idVe = v.ID " +
+                         "LEFT JOIN `GheChuyen` gc ON ctv.idGheChuyen = gc.ID " +
+                         "LEFT JOIN `GheNgoi` gn ON gc.idGhe = gn.ID " +
+                         "LEFT JOIN `ToaTau` toa ON gn.idToa = toa.ID " +
+                         "LEFT JOIN `ChuyenTau` ct ON gc.idChuyenTau = ct.ID " +
+                         "LEFT JOIN `Tau` tau ON ct.idTau = tau.ID " +
+                         "LEFT JOIN `TuyenDuong` td ON ct.idTuyenDuong = td.ID " +
+                         "LEFT JOIN `GaTau` gaDi ON td.idGaDi = gaDi.ID " +
+                         "LEFT JOIN `GaTau` gaDen ON td.idGaDen = gaDen.ID " +
+                         "LEFT JOIN `HanhKhach` hk ON ctv.idHanhKhach = hk.ID " +
+                         "LEFT JOIN `DanhGia` dg ON dg.idVe = v.ID " +
+                         "WHERE v.ID = ? " +
+                         "GROUP BY v.ID, v.ngayDat, v.tongTien, v.trangThaiVe, " +
+                         "u.ID, u.hoTen, u.email, u.sdt, " +
+                         "ct.ID, tau.tenTau, gaDi.tenGa, gaDen.tenGa, " +
+                         "ct.ngayGioKhoiHanh, ct.ngayGioDen, " +
+                         "dg.noiDung, dg.soSao, dg.phanHoi";
+
+            javax.persistence.Query query = em.createNativeQuery(sql);
+            query.setParameter(1, idVe.trim());
+            
+            List<?> rows = query.getResultList();
+            if (rows.isEmpty()) {
+                ApiUtil.notFound(response, "Khong tim thay ve");
+                return;
+            }
+            
+            Object[] r = (Object[]) rows.get(0);
+            Map<String, Object> data = new HashMap<String, Object>();
+            
+            data.put("id", value(r[0]));
+            data.put("ngayDat", r[1]);
+            data.put("tongTien", value(r[2]));
+            data.put("trangThaiVe", value(r[3]));
+            
+            data.put("idNguoiDat", value(r[4]));
+            data.put("hoTenNguoiDat", value(r[5]));
+            data.put("emailNguoiDat", value(r[6]));
+            data.put("sdtNguoiDat", value(r[7]));
+            
+            data.put("idChuyenTau", value(r[8]));
+            data.put("tenTau", value(r[9]));
+            data.put("gaDi", value(r[10]));
+            data.put("gaDen", value(r[11]));
+            data.put("ngayGioKhoiHanh", r[12]);
+            data.put("ngayGioDen", r[13]);
+            data.put("ghe", value(r[14]));
+            
+            data.put("danhSachHanhKhach", value(r[15]));
+            data.put("danhSachCCCD", value(r[16]));
+            data.put("danhSachSDT", value(r[17]));
+            
+            int reviewCount = 0;
+            if (r[18] instanceof Number) {
+                reviewCount = ((Number) r[18]).intValue();
+            } else if (r[18] != null) {
+                try { reviewCount = Integer.parseInt(String.valueOf(r[18])); } catch (Exception ignored) {}
+            }
+            data.put("hasReview", reviewCount > 0);
+            data.put("soDanhGia", reviewCount);
+            data.put("danhGiaNoiDung", value(r[19]));
+            data.put("danhGiaSoSao", r[20]);
+            data.put("danhGiaPhanHoi", value(r[21]));
+            
+            List<Map<String, Object>> chiTietList = getChiTietVeDetails(em, idVe);
+            data.put("chiTietVe", chiTietList);
+            
+            ApiUtil.ok(response, data);
+        } catch (Exception e) {
+            e.printStackTrace();
+            ApiUtil.serverError(response, "Loi lay chi tiet ve: " + e.getMessage());
+        } finally {
+            em.close();
         }
-        List<ChiTietVe> details = ticketService.layDSChiTietVe(idVe);
-        Map<String, Object> data = ticketToMap(ve);
+    }
+    
+    private List<Map<String, Object>> getChiTietVeDetails(EntityManager em, String idVe) {
         List<Map<String, Object>> detailList = new ArrayList<Map<String, Object>>();
-        if (details != null) {
-            for (ChiTietVe c : details) {
+        try {
+            String sql = "SELECT " +
+                         "ctv.id, " +
+                         "hk.hoTen AS tenHanhKhach, " +
+                         "hk.CCCD, " +
+                         "hk.ngaySinh, " +
+                         "hk.sdt AS sdtHanhKhach, " +
+                         "toa.soToa, " +
+                         "gn.viTriGhe, " +
+                         "toa.loaiToa, " +
+                         "gc.gia AS giaGhe " +
+                         "FROM ChiTietVe ctv " +
+                         "JOIN HanhKhach hk ON ctv.idHanhKhach = hk.ID " +
+                         "JOIN GheChuyen gc ON ctv.idGheChuyen = gc.ID " +
+                         "JOIN GheNgoi gn ON gc.idGhe = gn.ID " +
+                         "JOIN ToaTau toa ON gn.idToa = toa.ID " +
+                         "WHERE ctv.idVe = ?";
+            
+            javax.persistence.Query query = em.createNativeQuery(sql);
+            query.setParameter(1, idVe);
+            
+            List<?> rows = query.getResultList();
+            for (Object rowObj : rows) {
+                Object[] r = (Object[]) rowObj;
                 Map<String, Object> item = new HashMap<String, Object>();
-                item.put("id", c.getId());
-                item.put("donGia", c.getDonGia() == null ? null : c.getDonGia().toPlainString());
-                item.put("thanhTien", c.getThanhTien() == null ? null : c.getThanhTien().toPlainString());
-                if (c.getHanhKhach() != null) {
-                    item.put("hanhKhachId", c.getHanhKhach().getId());
-                    item.put("hoTenHanhKhach", c.getHanhKhach().getHoTen());
-                    item.put("cccd", c.getHanhKhach().getCCCD());
-                    item.put("sdt", c.getHanhKhach().getSdt());
-                }
-                if (c.getGheChuyen() != null) {
-                    item.put("idGheChuyen", c.getGheChuyen().getId());
-                    item.put("idGhe", c.getGheChuyen().getIdGhe());
-                    item.put("trangThaiGheNgoi", c.getGheChuyen().getTrangThaiGheNgoi());
-                }
+                item.put("id", value(r[0]));
+                item.put("tenHanhKhach", value(r[1]));
+                item.put("CCCD", value(r[2]));
+                item.put("ngaySinh", r[3]);
+                item.put("sdtHanhKhach", value(r[4]));
+                item.put("soToa", r[5]);
+                item.put("viTriGhe", value(r[6]));
+                item.put("loaiToa", value(r[7]));
+                item.put("giaGhe", value(r[8]));
                 detailList.add(item);
             }
+        } catch (Exception e) {
+            e.printStackTrace();
         }
-        data.put("chiTietVe", detailList);
-        ApiUtil.ok(response, data);
+        return detailList;
     }
 
     private Map<String, Object> ticketToMap(Ve ve) {

@@ -34,16 +34,14 @@
         <h1 class="page-title">Vé của tôi</h1>
 
         <div class="ticket-tabs">
-          	<a href="tickets-upcoming.html">Sắp đi <span id="upcomingCount">(0)</span></a>
-			<a href="tickets-pending.html">Chờ thanh toán <span id="pendingCount">(0)</span></a>
-			<a href="tickets-cancelled.html">Đã hủy <span id="cancelledCount">(0)</span></a>
-			<a class="active" href="tickets-completed.html">Đã hoàn thành <span id="completedCount">(0)</span></a>
+          <a href="tickets-upcoming.html">Sắp đi <span id="upcomingCount">(0)</span></a>
+          <a href="tickets-pending.html">Chờ thanh toán <span id="pendingCount">(0)</span></a>
+          <a href="tickets-cancelled.html">Đã hủy <span id="cancelledCount">(0)</span></a>
+          <a class="active" href="tickets-completed.html">Đã hoàn thành <span id="completedCount">(0)</span></a>
         </div>
 
-        <div id="completedTicketList">
-          <div id="ticketListContainer">
-    		<div class="text-center p-5">Đang tải dữ liệu...</div>
-		</div>  
+        <div id="ticketListContainer">
+          <div class="text-center p-5">Đang tải dữ liệu...</div>
         </div>
       </div>
     </main>
@@ -82,128 +80,6 @@
     </footer>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-    <script>
-      document.addEventListener("DOMContentLoaded", loadCompletedTickets);
-
-      function getCurrentUserId() {
-        try {
-          const user = JSON.parse(localStorage.getItem("currentUser") || "null");
-          if (user && user.id) return user.id;
-        } catch (e) {}
-        return "U02"; // tài khoản demo dùng để test
-      }
-
-      async function apiGetJson(url) {
-        const res = await fetch(url, { credentials: "include" });
-        const text = await res.text();
-        let json;
-        try {
-          json = JSON.parse(text);
-        } catch (e) {
-          throw new Error("API không trả JSON. Kiểm tra lại Servlet /api/tickets đã deploy chưa.");
-        }
-        if (!res.ok || json.success === false) {
-          throw new Error(json.message || "Lỗi API");
-        }
-        return json.data || [];
-      }
-
-      async function loadCompletedTickets() {
-        const box = document.getElementById("completedTicketList");
-        const userId = getCurrentUserId();
-
-        try {
-          const tickets = await apiGetJson(`api/tickets?userId=${encodeURIComponent(userId)}&statusGroup=completed`);
-          document.getElementById("completedCount").innerText = `(${tickets.length})`;
-
-          if (!tickets.length) {
-            box.innerHTML = `
-              <section class="ticket-card panel">
-                <div class="text-muted p-4">
-                  Chưa có vé đã hoàn thành trong database cho user <b>${escapeHtml(userId)}</b>.
-                </div>
-              </section>
-            `;
-            return;
-          }
-
-          box.innerHTML = tickets.map(renderTicketCard).join("");
-        } catch (e) {
-          box.innerHTML = `
-            <section class="ticket-card panel">
-              <div class="alert alert-danger m-4">${escapeHtml(e.message)}</div>
-            </section>
-          `;
-        }
-      }
-
-      function renderTicketCard(ticket) {
-        const id = escapeHtml(ticket.id || "");
-        const tenTau = escapeHtml(ticket.tenTau || ticket.idChuyenTau || "Chưa rõ");
-        const gaDi = escapeHtml(ticket.gaDi || "Ga đi");
-        const gaDen = escapeHtml(ticket.gaDen || "Ga đến");
-        const ghe = escapeHtml(ticket.ghe || "Chưa rõ");
-        const ngayGio = formatDateTime(ticket.ngayGioKhoiHanh || ticket.ngayDat);
-        const price = formatMoney(ticket.tongTien);
-
-        const reviewButton = ticket.hasReview
-          ? `<button class="outline-btn review-btn" type="button" disabled>Đã đánh giá</button>`
-          : `<a class="outline-btn review-btn text-center" href="reviews.html?idVe=${encodeURIComponent(id)}">Đánh giá</a>`;
-
-        return `
-          <section class="ticket-card panel">
-            <div class="ticket-main">
-              <div class="ticket-col code-col">
-                <div class="ticket-label icon-label">
-                  <i class="bi bi-ticket-perforated"></i><span>Mã vé</span>
-                </div>
-                <h3>${id}</h3>
-                <span class="mini-label">Chuyến tàu</span><strong>${tenTau}</strong>
-                <span class="mini-label date-label">Ngày giờ</span>
-                <p><i class="bi bi-calendar3"></i>${ngayGio}</p>
-              </div>
-              <div class="ticket-col route-col">
-                <span class="mini-label">Tuyến</span>
-                <p><i class="bi bi-geo-alt-fill"></i>${gaDi} → ${gaDen}</p>
-                <span class="mini-label seat-title">Ghế</span>
-                <div class="seat-list"><em>${ghe}</em></div>
-              </div>
-              <div class="ticket-actions">
-                <span class="ticket-status plain">Đã hoàn thành</span>
-                <div class="ticket-button-group">
-                  <a class="outline-btn" href="ticket-detail.html?idVe=${encodeURIComponent(id)}"><i class="bi bi-download"></i>Xem chi tiết</a>
-                  ${reviewButton}
-                </div>
-              </div>
-            </div>
-            <div class="ticket-line"></div>
-            <div class="ticket-price">${price}</div>
-          </section>
-        `;
-      }
-
-      function formatMoney(value) {
-        const n = Number(value || 0);
-        return n.toLocaleString("vi-VN") + "đ";
-      }
-
-      function formatDateTime(value) {
-        if (!value) return "Chưa rõ";
-        const d = new Date(value);
-        if (Number.isNaN(d.getTime())) return escapeHtml(String(value));
-        const date = d.toLocaleDateString("vi-VN");
-        const time = d.toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" });
-        return `${date} - ${time}`;
-      }
-
-      function escapeHtml(value) {
-        return String(value)
-          .replaceAll("&", "&amp;")
-          .replaceAll("<", "&lt;")
-          .replaceAll(">", "&gt;")
-          .replaceAll('"', "&quot;")
-          .replaceAll("'", "&#039;");
-      }
-    </script>
+    <script src="js/api-front.js"></script>
   </body>
 </html>

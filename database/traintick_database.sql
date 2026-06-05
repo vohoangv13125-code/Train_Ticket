@@ -300,13 +300,16 @@ INSERT INTO User (id, hoTen, email, sdt, matKhau, CCCD, ngaySinh, gioiTinh, vaiT
 
 -- ----------------------------------------------------------
 -- Tàu
+-- Lưu ý: tenTau chỉ lưu mã/tên tàu, KHÔNG nhúng ga đi - ga đến.
+-- Tuyến đi thực tế của từng chuyến lấy từ ChuyenTau -> TuyenDuong.
+-- Cách này tránh lỗi hiển thị kiểu: SE7 - Sài Gòn - Nha Trang nhưng tuyến Nha Trang -> Quy Nhơn.
 -- ----------------------------------------------------------
 INSERT INTO Tau (id, tenTau, trangThai) VALUES
-('T01', 'SE1 - Thống Nhất Bắc Nam', 'HOAT_DONG'),
-('T02', 'SE3 - Hà Nội - Đà Nẵng', 'HOAT_DONG'),
-('T03', 'SE5 - Hà Nội - Huế', 'HOAT_DONG'),
-('T04', 'SE7 - Sài Gòn - Nha Trang', 'HOAT_DONG'),
-('T05', 'TN1 - Bắc Nam tăng cường', 'HOAT_DONG');
+('T01', 'SE1', 'HOAT_DONG'),
+('T02', 'SE3', 'HOAT_DONG'),
+('T03', 'SE5', 'HOAT_DONG'),
+('T04', 'SE7', 'HOAT_DONG'),
+('T05', 'TN1', 'HOAT_DONG');
 
 -- ----------------------------------------------------------
 -- Toa tàu: mỗi tàu có 5 đến 10 toa
@@ -7534,4 +7537,16 @@ JOIN GheChuyen gc ON gc.idChuyenTau = ct.id
 JOIN GheNgoi gn ON gn.id = gc.idGhe
 JOIN ToaTau tt ON tt.id = gn.idToa
 GROUP BY ct.id, ct.idTau
+ORDER BY ct.id;
+
+
+-- ----------------------------------------------------------
+-- Kiểm tra nhanh ChuyenTau - Tau - TuyenDuong sau khi import
+-- ----------------------------------------------------------
+SELECT ct.id AS idChuyenTau, tau.tenTau, td.tenTD, COUNT(gc.id) AS soGheTheoChuyen
+FROM ChuyenTau ct
+JOIN Tau tau ON tau.id = ct.idTau
+JOIN TuyenDuong td ON td.id = ct.idTuyenDuong
+LEFT JOIN GheChuyen gc ON gc.idChuyenTau = ct.id
+GROUP BY ct.id, tau.tenTau, td.tenTD
 ORDER BY ct.id;

@@ -145,7 +145,8 @@ public class TrainTickService {
                 return false;
             }
 
-            if (!"CHO_THANH_TOAN".equals(ve.getTrangThaiVe())) {
+            String trangThai = ve.getTrangThaiVe();
+            if (!"CHO_THANH_TOAN".equals(trangThai) && !"DA_THANH_TOAN".equals(trangThai)) {
                 tx.rollback();
                 return false;
             }
