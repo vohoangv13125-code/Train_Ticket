@@ -66,26 +66,37 @@ public class ApiReviewController extends HttpServlet {
             String tripId = firstNotBlank(request.getParameter("tripId"), request.getParameter("idChuyenTau"));
 
             List<DanhGia> reviews;
+
             if (!ApiUtil.isBlank(ticketId)) {
                 reviews = em.createQuery(
-                        "SELECT d FROM DanhGia d WHERE d.ve.id = :ticketId ORDER BY d.thoiGianDanhGia DESC",
+                        "SELECT d FROM DanhGia d " +
+                        "WHERE d.ve.id = :ticketId " +
+                        "ORDER BY d.thoiGianDanhGia DESC",
                         DanhGia.class)
                         .setParameter("ticketId", ticketId.trim())
                         .getResultList();
+
+            } else if (!ApiUtil.isBlank(tripId)) {
+                reviews = em.createQuery(
+                        "SELECT DISTINCT d FROM DanhGia d, ChiTietVe ctv " +
+                        "WHERE ctv.ve.id = d.ve.id " +
+                        "AND ctv.gheChuyen.idChuyenTau = :tripId " +
+                        "ORDER BY d.thoiGianDanhGia DESC",
+                        DanhGia.class)
+                        .setParameter("tripId", tripId.trim())
+                        .getResultList();
+
             } else {
                 reviews = em.createQuery(
-                        "SELECT d FROM DanhGia d ORDER BY d.thoiGianDanhGia DESC",
+                        "SELECT d FROM DanhGia d " +
+                        "ORDER BY d.thoiGianDanhGia DESC",
                         DanhGia.class)
                         .getResultList();
             }
 
             List<Map<String, Object>> data = new ArrayList<Map<String, Object>>();
             for (DanhGia review : reviews) {
-                Map<String, Object> item = reviewToMap(em, review);
-                if (!ApiUtil.isBlank(tripId) && !tripId.trim().equals(String.valueOf(item.get("idChuyenTau")))) {
-                    continue;
-                }
-                data.add(item);
+                data.add(reviewToMap(em, review));
             }
 
             ApiUtil.ok(response, data);
@@ -96,7 +107,6 @@ public class ApiReviewController extends HttpServlet {
             em.close();
         }
     }
-
     private void createReview(HttpServletRequest request, HttpServletResponse response) throws IOException {
         EntityManager em = HibernateUtil.getEntityManager();
         EntityTransaction tx = em.getTransaction();

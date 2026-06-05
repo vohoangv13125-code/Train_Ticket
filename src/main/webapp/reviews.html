@@ -66,7 +66,7 @@
         </button>
       </div>
 
-      <h3 class="review-title">Đánh giá của vé này</h3>
+		<h3 class="review-title">Đánh giá của chuyến đi này</h3>
       <div id="reviewList"><div class="customer-card text-muted">Đang kiểm tra đánh giá...</div></div>
     </div>
   </section>
@@ -139,23 +139,59 @@
     }
 
     async function loadCurrentTicketReview() {
-      const box = document.getElementById("reviewList");
-      try {
-        const reviews = await apiGet("api/reviews?idVe=" + encodeURIComponent(currentTicketId));
-        currentTicketReview = reviews && reviews.length > 0 ? reviews[0] : null;
-        updateTicketHeader(currentTicketReview);
-        updateReviewFormState();
+    	  const box = document.getElementById("reviewList");
 
-        if (!currentTicketReview) {
-          box.innerHTML = `<div class="customer-card text-muted">Vé này chưa có đánh giá.</div>`;
-          return;
-        }
+    	  try {
+    	    box.innerHTML = `<div class="customer-card text-muted">Đang tải đánh giá chuyến đi...</div>`;
 
-        box.innerHTML = renderReview(currentTicketReview);
-      } catch (e) {
-        box.innerHTML = `<div class="alert alert-danger">${escapeHtml(e.message)}</div>`;
-      }
-    }
+    	    // 1. Lấy chi tiết vé để biết vé này thuộc chuyến nào
+    	    const ticket = await apiGet("api/tickets/detail?idVe=" + encodeURIComponent(currentTicketId));
+
+    	    updateTicketHeader(ticket);
+
+    	    const idChuyenTau = ticket.idChuyenTau;
+
+    	    if (!idChuyenTau) {
+    	      box.innerHTML = `<div class="customer-card text-muted">Không xác định được chuyến tàu của vé này.</div>`;
+    	      return;
+    	    }
+
+    	    // 2. Lấy riêng đánh giá của vé hiện tại để khóa form nếu đã đánh giá
+    	    const currentReviews = await apiGet("api/reviews?idVe=" + encodeURIComponent(currentTicketId));
+    	    currentTicketReview = currentReviews && currentReviews.length > 0 ? currentReviews[0] : null;
+
+    	    updateReviewFormState();
+
+    	    // 3. Lấy tất cả đánh giá cùng chuyến đi
+    	    const tripReviews = await apiGet("api/reviews?idChuyenTau=" + encodeURIComponent(idChuyenTau));
+
+    	    if (!tripReviews || tripReviews.length === 0) {
+    	      box.innerHTML = `<div class="customer-card text-muted">Chuyến đi này chưa có đánh giá.</div>`;
+    	      return;
+    	    }
+
+    	    // Đưa đánh giá của vé hiện tại lên đầu, các vé khác nằm phía dưới
+    	    const current = tripReviews.filter(r => r.idVe === currentTicketId);
+    	    const others = tripReviews.filter(r => r.idVe !== currentTicketId);
+
+    	    let html = "";
+
+    	    if (current.length > 0) {
+    	      html += `<h5 class="mb-3">Đánh giá của vé này</h5>`;
+    	      html += current.map(renderReview).join("");
+    	    }
+
+    	    if (others.length > 0) {
+    	      html += `<h5 class="mt-4 mb-3">Đánh giá khác của cùng chuyến đi</h5>`;
+    	      html += others.map(renderReview).join("");
+    	    }
+
+    	    box.innerHTML = html || `<div class="customer-card text-muted">Chuyến đi này chưa có đánh giá.</div>`;
+
+    	  } catch (e) {
+    	    box.innerHTML = `<div class="alert alert-danger">${escapeHtml(e.message)}</div>`;
+    	  }
+    	}
 
     async function sendReview() {
       if (currentTicketReview) {
