@@ -197,10 +197,32 @@ window.logout = async function logout() {
 // Override home search to pass real query params to routes.html
 window.searchTrains = async function searchTrains() {
   if (!window.__ttStations) await ttLoadStations();
-  const from = document.getElementById("fromStation")?.value.trim() || "";
-  const to = document.getElementById("toStation")?.value.trim() || "";
+
+  let from = document.getElementById("fromStation")?.value.trim() || "";
+  let to = document.getElementById("toStation")?.value.trim() || "";
   const date = document.getElementById("departDate")?.value || "";
   const persons = document.getElementById("numPersons")?.value || "1";
+
+  if (from && !from.startsWith("Ga ")) from = "Ga " + from;
+  if (to && !to.startsWith("Ga ")) to = "Ga " + to;
+
+  if (from === "" || from === "Ga ") {
+    ttToast("Vui lòng nhập ga đi", "error");
+    return;
+  }
+  if (to === "" || to === "Ga ") {
+    ttToast("Vui lòng nhập ga đến", "error");
+    return;
+  }
+  if (from === to) {
+    ttToast("Ga đi và ga đến không được giống nhau", "error");
+    return;
+  }
+  if (date === "") {
+    ttToast("Vui lòng chọn ngày khởi hành", "error");
+    return;
+  }
+
   localStorage.setItem("hanhKhach", persons);
   const params = new URLSearchParams({
     from,
